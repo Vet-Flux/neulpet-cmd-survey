@@ -130,15 +130,15 @@
     <!-- 규칙 목록 -->
     <div class="view on" id="v-rules">
       <div class="center-head">
-        <div><h2>명령 규칙 <span class="st bd" id="listRuleCnt">0</span></h2><p><b>키워드 하나</b>와 그 키워드에 만들 <b>결과</b>(서식 작성 · 행동)만 적습니다. 같은 뜻의 다른 말이나 문장에서 값을 뽑는 일은 에이전트가 알아서 합니다. 규칙은 제한 없이 만들 수 있습니다.</p></div>
+        <div><h2>명령 규칙 <span class="st bd" id="listRuleCnt">0</span></h2><p><b>키워드 하나</b>와 그 키워드에 만들 <b>결과</b>(행동 · 서식 작성)만 적습니다. 같은 뜻의 다른 말이나 문장에서 값을 뽑는 일은 에이전트가 알아서 합니다. 규칙은 제한 없이 만들 수 있습니다.</p></div>
         <div class="acts"><button class="btn btn-brand" onclick="addRule()"><svg><use href="#i-plus"/></svg>규칙 추가</button></div>
       </div>
       <div class="center-scroll" style="padding-bottom:28px;">
         <div class="survey"><span>📋</span><div><b>이 페이지는 조사 페이지입니다.</b> 병원이 "이 말을 하면 이 결과"를 설계해 두면, 늘펫이 그 규칙 데이터를 바탕으로 에이전트를 개발합니다. 예 — "수술 의뢰" → 서식 작성 · ① 수술의뢰서 / "SOAP" → 행동 · "SOAP 차트 작성 — 녹취 · 검사 결과를 S/O/A/P로 정리" / "마취 이력" → 행동 · "최근 3번 마취의 ET-Tube · 약물 · 특이사항 보여주기".</div></div>
         <div class="kpis">
           <div class="kpi"><div class="k">규칙</div><div class="v" id="kpiAll">0<small>개</small></div></div>
-          <div class="kpi"><div class="k">서식 작성</div><div class="v" id="kpiWrite">0<small>개</small></div></div>
           <div class="kpi"><div class="k">행동</div><div class="v" id="kpiAct">0<small>개</small></div></div>
+          <div class="kpi"><div class="k">서식 작성</div><div class="v" id="kpiWrite">0<small>개</small></div></div>
         </div>
         <div class="card" style="padding:6px 8px 4px;">
           <table class="tb rule-tb"><thead><tr><th style="width:40px">#</th><th>키워드</th><th>결과</th><th>기록 없을 때</th></tr></thead><tbody id="ruleRows"></tbody></table>
@@ -158,16 +158,16 @@
           <div class="frow"><div class="lb">키워드</div><div class="fv"><input class="inp" id="ruleName" maxlength="20" placeholder="예: 수술 의뢰 · 마취 이력 · 퇴원 안내 · SOAP" oninput="onKeyword(this.value)" /><div class="hint">"수술 보내주세요 · 의뢰합니다 · 리퍼"처럼 같은 뜻의 다른 말은 에이전트가 알아서 알아듣습니다. 하나만 적으세요.</div><div class="callout warn" id="kwWarn" style="display:none"></div></div></div>
         </div>
         <div class="card">
-          <div class="card-h"><span class="no">2</span><h3>결과</h3><span class="sub">키워드가 맞으면 무엇을 만들지 — 서식 작성 · 행동</span></div>
-          <div class="frow"><div class="lb">결과 유형</div><div class="fv"><div class="seg" id="segType"><button onclick="setType('write')">서식 작성</button><button onclick="setType('act')">행동</button></div><div class="hint">서식 작성 = 정해진 서식 12종 중 하나를 차트 정보로 채움 · 행동 = 차트 정보를 가져오거나, 차트에 무언가를 작성 · 처리함 (예: SOAP 차트 작성, 최근 마취 기록 보여주기)</div></div></div>
-          <div id="typeWrite"><div class="frow"><div class="lb">서식<small>12종 중 1개</small></div><div class="fv"><div class="tpl-grid" id="tplGrid"></div><div class="hint">목록에 없는 서식이 필요하면 제출 화면의 "추가로 전할 말"에 적어 주세요.</div></div></div></div>
+          <div class="card-h"><span class="no">2</span><h3>결과</h3><span class="sub">키워드가 맞으면 무엇을 만들지 — 행동 · 서식 작성</span></div>
+          <div class="frow"><div class="lb">결과 유형</div><div class="fv"><div class="seg" id="segType"><button data-t="act" onclick="setType('act')">행동</button><button data-t="write" onclick="setType('write')">서식 작성</button></div><div class="hint">행동 = 차트 정보를 가져오거나, 차트에 무언가를 작성 · 처리함 (예: SOAP 차트 작성, 최근 마취 기록 보여주기) · 서식 작성 = 정해진 서식 12종 중 하나를 차트 정보로 채움</div></div></div>
           <div id="typeAct" style="display:none"><div class="frow"><div class="lb">할 행동<small>글로 적기</small></div><div class="fv"><textarea class="inp" id="actText" placeholder="예: SOAP 차트 작성 — 녹취 · 대화 내용과 검사 결과를 S/O/A/P로 정리해 차트에 붙여 넣을 초안을 만들어 줘" oninput="cur.text=this.value;save()"></textarea><div class="callout"><span>💡</span><div><b>행동의 예 — "SOAP 차트 작성"</b> · 진료 녹취와 검사 결과를 S/O/A/P 네 칸으로 정리해 차트 입력용 초안을 만듭니다. 그 밖에 "최근 3번 마취 기록의 ET-Tube · 약물 보여주기", "입원 일지 정리", "퇴원 처방 요약"처럼 원하는 것을 글로 적으면 됩니다.</div></div></div></div></div>
+          <div id="typeWrite"><div class="frow"><div class="lb">서식<small>12종 중 1개</small></div><div class="fv"><div class="tpl-grid" id="tplGrid"></div><div class="hint">목록에 없는 서식이 필요하면 제출 화면의 "추가로 전할 말"에 적어 주세요.</div></div></div></div>
         </div>
         <div class="card">
           <div class="card-h"><span class="no">3</span><h3>차트에 기록이 없을 때</h3></div>
           <div class="radio-list">
-            <label class="radio" id="emptyMark" onclick="setEmpty('mark')"><input type="radio" name="empty" /><div><b>"기록 없음"으로 표기하고 진행</b><span>빈 칸은 "기록 없음"으로 두고 결과를 만듭니다. 꼭 필요한 칸은 되묻습니다.</span></div></label>
-            <label class="radio" id="emptyAsk" onclick="setEmpty('ask')"><input type="radio" name="empty" /><div><b>빈 칸마다 되묻기</b><span>빈 칸이 있으면 한 항목씩 물어본 뒤 결과를 만듭니다.</span></div></label>
+            <label class="radio" id="emptyMark" onclick="setEmpty('mark')"><input type="radio" name="empty" /><div><b>빈칸은 [없음]으로 채우고, 알려주기</b><span>빈칸을 [없음]으로 채워 결과를 끝까지 만든 뒤, 어느 칸이 비었는지 알려 줍니다.</span></div></label>
+            <label class="radio" id="emptyAsk" onclick="setEmpty('ask')"><input type="radio" name="empty" /><div><b>빈칸이 있으면, 중단하고, 다시 묻기</b><span>결과를 만들지 않고 멈춘 뒤, 빈칸에 들어갈 내용을 물어봅니다. 답을 받으면 이어서 만듭니다.</span></div></label>
           </div>
         </div>
         <div class="card">
@@ -211,7 +211,8 @@ const MAIL = 'sparks_yoon@vetflux.com';
 
 const $ = s => document.querySelector(s);
 const TEMPLATES = ['수술의뢰서', '마취기록지', '수술동의서', '보호자 안내문', '차트 SOAP 작성', '조직검사의뢰서', '내시경검사 의뢰서', '장조직 검사 의뢰서', '혈액투석모니터링 차트', '수혈 모니터링 차트', '줄기세포 치료 환자 모니터링', '중환자 응급처치표'];
-const TYPE = { write: '서식 작성', act: '행동' };
+const TYPE = { act: '행동', write: '서식 작성' };
+const EMPTY = { mark: '빈칸은 [없음]으로 채우고, 알려주기', ask: '빈칸이 있으면, 중단하고, 다시 묻기' };
 const KEY = 'neulpet_cmd_survey_v3';
 let state = { hospital: {}, rules: [], note: '' };
 let cur = null, curIdx = -1;
@@ -234,9 +235,9 @@ function goView(v) {
 function renderRules() {
   const n = state.rules.length; $('#lnbRuleCnt').textContent = n; $('#listRuleCnt').textContent = n; $('#kpiAll').innerHTML = `${n}<small>개</small>`;
   ['write', 'act'].forEach(t => { $('#kpi' + t[0].toUpperCase() + t.slice(1)).innerHTML = `${state.rules.filter(r => r.type === t).length}<small>개</small>`; });
-  $('#ruleRows').innerHTML = n ? state.rules.map((r, i) => `<tr onclick="openEdit(${i})"><td style="color:var(--neutral-400);font-weight:800">${i + 1}</td><td><div class="nm">${esc(r.keyword) || '<span style="color:var(--neutral-400)">키워드 없음</span>'}</div>${r.memo ? `<div class="kw">${esc(r.memo)}</div>` : ''}</td><td><span class="rt ${r.type}">${TYPE[r.type]}</span><div class="kw" style="margin-top:2px;max-width:360px;white-space:normal">${esc(summary(r))}</div></td><td style="font-size:12px;color:var(--neutral-600)">${r.empty === 'ask' ? '빈 칸마다 되묻기' : '"기록 없음" 표기'}</td></tr>`).join('') : `<tr><td colspan="4" class="empty">아직 규칙이 없어요 — 오른쪽 위 [규칙 추가]로 키워드 하나와 결과를 등록하세요</td></tr>`;
+  $('#ruleRows').innerHTML = n ? state.rules.map((r, i) => `<tr onclick="openEdit(${i})"><td style="color:var(--neutral-400);font-weight:800">${i + 1}</td><td><div class="nm">${esc(r.keyword) || '<span style="color:var(--neutral-400)">키워드 없음</span>'}</div>${r.memo ? `<div class="kw">${esc(r.memo)}</div>` : ''}</td><td><span class="rt ${r.type}">${TYPE[r.type]}</span><div class="kw" style="margin-top:2px;max-width:360px;white-space:normal">${esc(summary(r))}</div></td><td style="font-size:12px;color:var(--neutral-600)">${EMPTY[r.empty] || EMPTY.mark}</td></tr>`).join('') : `<tr><td colspan="4" class="empty">아직 규칙이 없어요 — 오른쪽 위 [규칙 추가]로 키워드 하나와 결과를 등록하세요</td></tr>`;
 }
-function addRule() { state.rules.push({ keyword: '', type: 'write', template: -1, text: '', empty: 'mark', memo: '' }); save(); openEdit(state.rules.length - 1); setTimeout(() => $('#ruleName').focus(), 50); }
+function addRule() { state.rules.push({ keyword: '', type: 'act', template: -1, text: '', empty: 'mark', memo: '' }); save(); openEdit(state.rules.length - 1); setTimeout(() => $('#ruleName').focus(), 50); }
 function openEdit(i) {
   curIdx = i; cur = state.rules[i];
   if (cur.type === 'read') cur.type = 'act';
@@ -251,7 +252,7 @@ function checkKeyword() {
   if (dup) { w.style.display = 'flex'; w.textContent = `같은 키워드가 이미 있어요 (규칙 ${state.rules.indexOf(dup) + 1}). 키워드는 규칙마다 달라야 합니다.`; } else w.style.display = 'none';
 }
 function setType(t, silent) {
-  cur.type = t; [...$('#segType').children].forEach((b, i) => b.classList.toggle('active', ['write', 'act'][i] === t));
+  cur.type = t; [...$('#segType').children].forEach(b => b.classList.toggle('active', b.dataset.t === t));
   $('#typeWrite').style.display = t === 'write' ? '' : 'none'; $('#typeAct').style.display = t === 'act' ? '' : 'none';
   if (t === 'act') cur.text = $('#actText').value;
   renderTpl(); if (!silent) save();
@@ -276,7 +277,7 @@ function refreshPreview() { if ($('#v-submit').classList.contains('on') && $('#s
 function buildText() {
   const h = state.hospital; const L = [];
   L.push('[늘펫 차트 명령 에이전트 · 명령 규칙 설계 응답]'); L.push(`병원명: ${h.hName || '-'}`); L.push(`담당자: ${h.hPerson || '-'}`); L.push(`연락처: ${h.hContact || '-'}`); L.push(`차트: ${h.hChart || '-'}`); L.push(`작성일: ${new Date().toISOString().slice(0, 10)}`); L.push('');
-  state.rules.forEach((r, i) => { L.push(`■ 규칙 ${i + 1}`); L.push(`  키워드: ${r.keyword || '-'}`); L.push(`  결과 유형: ${TYPE[r.type]}`); if (r.type === 'write') L.push(`  서식: ${r.template >= 0 ? `${r.template + 1}. ${TEMPLATES[r.template]}` : '-'}`); else L.push(`  할 행동: ${r.text || '-'}`); L.push(`  기록 없을 때: ${r.empty === 'ask' ? '빈 칸마다 되묻기' : '"기록 없음" 표기'}`); if (r.memo) L.push(`  메모: ${r.memo}`); L.push(''); });
+  state.rules.forEach((r, i) => { L.push(`■ 규칙 ${i + 1}`); L.push(`  키워드: ${r.keyword || '-'}`); L.push(`  결과 유형: ${TYPE[r.type]}`); if (r.type === 'write') L.push(`  서식: ${r.template >= 0 ? `${r.template + 1}. ${TEMPLATES[r.template]}` : '-'}`); else L.push(`  할 행동: ${r.text || '-'}`); L.push(`  기록 없을 때: ${EMPTY[r.empty] || EMPTY.mark}`); if (r.memo) L.push(`  메모: ${r.memo}`); L.push(''); });
   if (state.note) { L.push('■ 추가로 전할 말'); L.push(`  ${state.note}`); L.push(''); }
   L.push('--- 데이터 (늘펫 처리용 · 수정하지 마세요) ---');
   L.push(JSON.stringify({ v: 3, hospital: h, rules: state.rules.map(r => ({ keyword: r.keyword, type: r.type, template: r.type === 'write' ? r.template + 1 : null, text: r.type === 'write' ? null : r.text, empty: r.empty, memo: r.memo })), note: state.note, at: new Date().toISOString() }));
