@@ -6,13 +6,16 @@
 ## 현재 상태 (2026-12-18)
 - `index.html` v2.2 완성. 로컬/헤드리스 렌더 검증 완료(JS 오류 0).
 - GitHub `Vet-Flux/neulpet-cmd-survey` `main`에 푸시됨.
-- Vercel: 팀 `survey_web`에서 GitHub Import 진행 중 — Vercel GitHub App의 Repository access에 이 저장소를 추가(Configure GitHub App)한 뒤 Import → Deploy 하면 끝. 설정 변경 불필요(`vercel.json`: cleanUrls만).
+- 호스팅 결정: **GitHub Pages**(무료·상업 용도 허용). Vercel은 Hobby가 비상업 전용이라 보류 — `vercel.json`은 남겨두되 쓰지 않음.
+  Vercel 팀 `survey_web`에 Import 시도 흔적이 있을 수 있음(미완료). 발급한 Vercel 토큰은 삭제 대상.
 - **미완료**: `WEB3FORMS_KEY`가 비어 있음 → 제출 시 자동 메일 대신 "복사 → 메일" 안내로 동작 중.
 
 ## 남은 할 일
-1. web3forms.com에서 `sparks_yoon@vetflux.com`으로 폼 생성 → Access Key를 `index.html` 215행 `const WEB3FORMS_KEY = ''`에 넣고 커밋·푸시 (Vercel이 자동 재배포).
-2. 배포 주소에서 규칙 1~2개 입력 → [제출] → [보내기] → `sparks_yoon@vetflux.com`에 메일 도착 확인.
-3. (선택) 로컬에서 바로 배포하려면 `npx vercel --prod` — Vercel 토큰은 사람이 보관, 저장소에 넣지 말 것.
+1. 저장소 **Public** 전환(조직 무료 플랜은 비공개 저장소에 Pages 불가; 비밀 없음) → Settings → Pages → Deploy from a branch → `main` / `/ (root)`.
+   주소: `https://vet-flux.github.io/neulpet-cmd-survey/` — 열어서 4화면(목록·편집·행동·제출) 확인.
+2. web3forms.com에서 `sparks_yoon@vetflux.com`으로 폼 생성 → Access Key를 `index.html` 215행 `const WEB3FORMS_KEY = ''`에 넣고 커밋·푸시 (Pages 자동 반영).
+3. 배포 주소에서 규칙 1~2개 입력 → [제출] → [보내기] → `sparks_yoon@vetflux.com`에 메일 도착 확인.
+4. 병원에 보낼 안내 문구(주소 + "규칙 3개 이상 적어주세요" 정도) 작성.
 
 ## 파일
 - `index.html` — 페이지 전체(마크업·CSS·JS 단일 파일). 외부 의존성 없음.
