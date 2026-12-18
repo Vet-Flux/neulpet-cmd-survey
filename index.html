@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>늘펫 차트 명령 에이전트 · 명령 규칙 설계 조사</title>
+<meta name="claude:search" content="동물병원이 차트 명령 에이전트에 쓸 명령 규칙을 설계해 제출하는 조사 페이지. 늘펫N 콘솔 모양의 좌 메뉴와 설정 화면에서 병원 정보를 적고, 키워드 하나와 그 결과(서식 작성 12종 중 선택 · 행동 문장)를 규칙마다 등록한 뒤 제출한다. 요구사항 조사 양식과 비슷하다." />
+<style>
+  :root {
+    --brand-800: #5b4dd8; --brand-500: #7c6cf5; --brand-100: #ede8ff;
+    --neutral-900: #1a1a1a; --neutral-700: #404045; --neutral-600: #666666; --neutral-500: #888888; --neutral-400: #aaaaaa;
+    --neutral-300: #d8dce3; --neutral-200: #eceef2; --neutral-100: #f1f3f6; --white: #ffffff;
+    --success-500: #1a9d4f; --success-100: #e6f7ed; --warning-500: #c66600; --warning-100: #fff4e6;
+    --danger-500: #d6263a; --danger-100: #fdecec; --info-500: #2a6df4; --info-100: #eef4ff;
+    --bg-app: #f5f6ff; --bg-surface: #ffffff;
+    --r-sm: 6px; --r-md: 8px; --r-lg: 10px; --r-xl: 14px; --r-pill: 999px;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.04); --shadow-md: 0 4px 12px rgba(0,0,0,0.06); --shadow-lg: 0 12px 32px rgba(0,0,0,0.18);
+    --topbar-h: 56px; --lnb-w: 216px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif; background: var(--bg-app); color: var(--neutral-900); -webkit-font-smoothing: antialiased; font-size: 14px; line-height: 1.5; }
+  button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+  button { border: none; background: none; cursor: pointer; }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+  /* ===== Top bar (늘펫N) — 브랜드 + 제목 + 제출 버튼만 ===== */
+  .topbar { position: fixed; top: 0; left: 0; right: 0; height: var(--topbar-h); background: var(--bg-surface); border-bottom: 1px solid var(--neutral-200); z-index: 60; display: flex; align-items: center; padding: 0 16px 0 14px; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand .logo { width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(135deg, #8470f0, var(--brand-500)); display: flex; align-items: center; justify-content: center; color: var(--white); font-weight: 800; font-size: 14px; }
+  .brand .biz-name { font-size: 14px; font-weight: 800; }
+  .brand .biz-sub { font-size: 12px; color: var(--neutral-500); margin-left: 4px; }
+  .topbar .sp { flex: 1; }
+  /* ===== 공통 ===== */
+  .btn { height: 36px; padding: 0 14px; border-radius: var(--r-lg); font-size: 13px; font-weight: 700; background: var(--white); color: var(--neutral-700); border: 1px solid var(--neutral-300); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: all .15s; }
+  .btn:hover { background: var(--neutral-100); border-color: var(--neutral-400); }
+  .btn-brand { background: var(--brand-800); color: var(--white); border-color: var(--brand-800); } .btn-brand:hover { background: #4a3ec4; }
+  .btn-sm { height: 30px; padding: 0 11px; font-size: 12px; border-radius: var(--r-md); } .btn-danger { color: var(--danger-500); background: var(--danger-100); border-color: var(--danger-100); }
+  .btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .st { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--r-sm); font-size: 11px; font-weight: 800; white-space: nowrap; }
+  .st.bd { background: var(--brand-100); color: var(--brand-800); } .st.ok { background: var(--success-100); color: var(--success-500); }
+  .seg { display: inline-flex; gap: 2px; background: var(--neutral-100); border-radius: var(--r-md); padding: 3px; }
+  .seg button { height: 30px; padding: 0 12px; border-radius: var(--r-sm); font-size: 12.5px; font-weight: 700; color: var(--neutral-600); } .seg button.active { background: var(--white); color: var(--brand-800); box-shadow: var(--shadow-sm); }
+  .inp { height: 36px; border: 1px solid var(--neutral-300); border-radius: var(--r-md); padding: 0 11px; font-size: 13px; width: 100%; outline: none; background: var(--white); }
+  .inp:focus { border-color: var(--brand-500); box-shadow: 0 0 0 3px var(--brand-100); }
+  textarea.inp { height: auto; min-height: 96px; padding: 10px 11px; resize: vertical; line-height: 1.55; }
+  .hint { font-size: 12px; color: var(--neutral-500); line-height: 1.55; }
+  .callout { display: flex; gap: 8px; padding: 10px 12px; background: var(--info-100); border: 1px solid #c2d6f9; border-radius: var(--r-md); font-size: 12px; color: #143a87; line-height: 1.55; }
+  .callout.warn { background: var(--warning-100); border-color: #f3d9b3; color: #7a3f00; }
+  .survey { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; background: var(--brand-100); border-radius: var(--r-md); font-size: 12.5px; color: var(--brand-800); margin-bottom: 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .chip { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: var(--r-pill); font-size: 12.5px; font-weight: 700; background: var(--neutral-100); color: var(--neutral-700); white-space: nowrap; }
+  /* ===== Main: LNB | 중앙 ===== */
+  .main { margin-top: var(--topbar-h); height: calc(100vh - var(--topbar-h)); overflow: hidden; display: grid; grid-template-columns: var(--lnb-w) minmax(0, 1fr); }
+  .main > * { min-height: 0; height: 100%; }
+  .lnb { background: var(--bg-surface); border-right: 1px solid var(--neutral-200); display: flex; flex-direction: column; overflow-y: auto; padding: 18px 12px; }
+  .lnb-title { font-size: 15px; font-weight: 800; padding: 0 8px 12px; display: flex; align-items: center; gap: 8px; }
+  .lnb-title .mk { width: 26px; height: 26px; border-radius: 8px; background: var(--brand-800); color: var(--white); display: inline-flex; align-items: center; justify-content: center; } .lnb-title .mk svg { width: 14px; height: 14px; fill: currentColor; }
+  .lnb-group { font-size: 10.5px; font-weight: 800; color: var(--neutral-400); letter-spacing: .4px; padding: 10px 8px 4px; text-transform: uppercase; }
+  .lnb-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 10px; border-radius: var(--r-md); font-size: 13px; font-weight: 600; color: var(--neutral-700); text-align: left; }
+  .lnb-item:hover { background: var(--neutral-100); } .lnb-item.active { background: var(--brand-100); color: var(--brand-800); font-weight: 800; }
+  .lnb-item .cnt { margin-left: auto; font-size: 10.5px; font-weight: 800; padding: 1px 7px; border-radius: var(--r-pill); background: var(--neutral-100); color: var(--neutral-500); } .lnb-item.active .cnt { background: var(--white); color: var(--brand-800); }
+  .lnb-item .o { width: 8px; height: 8px; border-radius: 50%; background: var(--neutral-300); flex-shrink: 0; } .lnb-item.active .o { background: var(--brand-800); }
+  .lnb-foot { margin-top: auto; padding: 12px 8px 0; font-size: 11.5px; color: var(--neutral-500); border-top: 1px solid var(--neutral-100); line-height: 1.6; }
+  .center { display: flex; flex-direction: column; min-width: 0; overflow: hidden; position: relative; }
+  .view { display: none; flex-direction: column; height: 100%; } .view.on { display: flex; }
+  .center-head { padding: 18px 24px 12px; display: flex; align-items: flex-start; gap: 12px; flex-shrink: 0; max-width: 980px; }
+  .center-head .crumb { font-size: 12px; color: var(--neutral-500); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; } .center-head .crumb a { color: var(--brand-800); font-weight: 700; cursor: pointer; }
+  .center-head h2 { font-size: 18px; font-weight: 800; letter-spacing: -0.2px; display: flex; align-items: center; gap: 8px; }
+  .center-head p { font-size: 12.5px; color: var(--neutral-600); margin-top: 4px; }
+  .center-head .acts { margin-left: auto; display: flex; gap: 8px; flex-shrink: 0; padding-top: 4px; }
+  .center-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 24px 110px; scrollbar-width: thin; } .center-scroll > * { max-width: 980px; }
+  .card { background: var(--white); border: 1px solid var(--neutral-200); border-radius: var(--r-xl); padding: 18px 20px; margin-bottom: 12px; }
+  .card-h { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .card-h .no { width: 22px; height: 22px; border-radius: 7px; background: var(--neutral-900); color: var(--white); font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+  .card-h h3 { font-size: 14px; font-weight: 800; } .card-h .sub { font-size: 12px; color: var(--neutral-500); } .card-h .r { margin-left: auto; }
+  .frow { display: grid; grid-template-columns: 112px 1fr; gap: 10px 14px; align-items: start; padding: 8px 0; border-top: 1px solid var(--neutral-100); } .frow:first-of-type { border-top: 0; }
+  .frow .lb { font-size: 12.5px; font-weight: 700; color: var(--neutral-600); padding-top: 8px; } .frow .lb small { display: block; font-weight: 500; color: var(--neutral-400); font-size: 11px; }
+  .frow .fv { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .radio-list { display: flex; flex-direction: column; gap: 6px; }
+  .radio { display: flex; align-items: flex-start; gap: 9px; padding: 9px 12px; border: 1px solid var(--neutral-200); border-radius: var(--r-md); cursor: pointer; font-size: 13px; }
+  .radio input { margin-top: 3px; accent-color: var(--brand-500); } .radio b { font-weight: 800; } .radio span { display: block; font-size: 12px; color: var(--neutral-500); } .radio.on { border-color: var(--brand-500); background: #f7f5ff; }
+  table.tb { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .tb th { text-align: left; font-size: 11px; color: var(--neutral-500); padding: 6px 8px; border-bottom: 1.5px solid var(--neutral-900); white-space: nowrap; font-weight: 800; }
+  .tb td { padding: 10px 8px; border-bottom: 1px solid var(--neutral-100); vertical-align: middle; }
+  .rule-tb tr:hover td { background: var(--neutral-100); cursor: pointer; }
+  .rule-tb td .nm { font-weight: 800; font-size: 13px; } .rule-tb td .kw { font-size: 11.5px; color: var(--neutral-500); }
+  .rt { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: var(--r-sm); white-space: nowrap; }
+  .rt.write { background: var(--brand-100); color: var(--brand-800); } .rt.read { background: var(--info-100); color: var(--info-500); } .rt.act { background: var(--warning-100); color: var(--warning-500); }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .kpi { background: var(--white); border: 1px solid var(--neutral-200); border-radius: var(--r-lg); padding: 10px 12px; }
+  .kpi .k { font-size: 11px; font-weight: 700; color: var(--neutral-500); } .kpi .v { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.3; } .kpi .v small { font-size: 11px; color: var(--neutral-500); font-weight: 700; margin-left: 2px; }
+  .empty { text-align: center; padding: 28px; color: var(--neutral-400); font-size: 13px; }
+  .tpl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .tpl { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 1px solid var(--neutral-200); border-radius: var(--r-md); font-size: 12.5px; font-weight: 700; color: var(--neutral-700); text-align: left; background: var(--white); }
+  .tpl:hover { border-color: var(--neutral-400); } .tpl.on { border-color: var(--brand-500); background: #f7f5ff; color: var(--brand-800); }
+  .tpl .n { width: 20px; height: 20px; border-radius: 6px; background: var(--neutral-100); color: var(--neutral-500); font-size: 10.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; } .tpl.on .n { background: var(--brand-800); color: var(--white); }
+  .tpl-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 14px; font-size: 13px; } .tpl-list div { padding: 8px 0; border-bottom: 1px solid var(--neutral-100); } .tpl-list b { color: var(--neutral-500); margin-right: 8px; font-size: 11px; }
+  .save-bar { position: absolute; left: 0; right: 0; bottom: 0; background: var(--white); border-top: 1px solid var(--neutral-200); padding: 12px 24px; display: flex; align-items: center; gap: 8px; z-index: 5; }
+  .save-bar .meta { font-size: 12px; color: var(--neutral-500); } .save-bar .sp { flex: 1; }
+  .out { width: 100%; min-height: 300px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; line-height: 1.5; flex-shrink: 0; }
+  .mail { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; background: var(--success-100); border-radius: var(--r-md); font-size: 13px; } .mail b { font-family: ui-monospace, Menlo, monospace; }
+  .toast-stack { position: fixed; top: 70px; right: 20px; z-index: 250; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  .toast { background: var(--neutral-900); color: var(--white); padding: 10px 14px; border-radius: var(--r-md); font-size: 12.5px; font-weight: 600; box-shadow: var(--shadow-lg); }
+  @media (max-width: 760px) { .main { grid-template-columns: 1fr; } .lnb { display: none; } .frow { grid-template-columns: 1fr; gap: 4px; } .frow .lb { padding-top: 0; } .tpl-grid { grid-template-columns: 1fr 1fr; } .kpis { grid-template-columns: 1fr 1fr; } .tpl-list { grid-template-columns: 1fr; } .center-head { flex-wrap: wrap; } }
+</style>
+<svg style="width:0;height:0;position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chev-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></symbol>
+</defs></svg>
+
+<header class="topbar">
+  <div class="brand"><div class="logo">늘</div><span class="biz-name">늘펫 · 차트 명령 에이전트</span><span class="biz-sub">명령 규칙 설계 조사</span></div>
+  <span class="sp"></span>
+  <button class="btn btn-brand" onclick="goView('submit')">제출하기</button>
+</header>
+
+<main class="main">
+  <aside class="lnb">
+    <div class="lnb-title"><span class="mk"><svg><use href="#i-spark"/></svg></span>AI 에이전트</div>
+    <div class="lnb-group">조사 항목</div>
+    <button class="lnb-item active" data-v="rules" onclick="goView('rules')"><span class="o"></span>명령 규칙<span class="cnt" id="lnbRuleCnt">0</span></button>
+    <button class="lnb-item" data-v="templates" onclick="goView('templates')"><span class="o"></span>서식 목록<span class="cnt">12</span></button>
+    <button class="lnb-item" data-v="submit" onclick="goView('submit')"><span class="o"></span>제출</button>
+    <div class="lnb-foot">규칙을 다 적으면 [제출]에서 병원 정보를 넣고 보내 주세요. 작성 중인 내용은 이 브라우저에 임시 저장됩니다.</div>
+  </aside>
+
+  <section class="center">
+    <!-- 규칙 목록 -->
+    <div class="view on" id="v-rules">
+      <div class="center-head">
+        <div><h2>명령 규칙 <span class="st bd" id="listRuleCnt">0</span></h2><p><b>키워드 하나</b>와 그 키워드에 만들 <b>결과</b>(서식 작성 · 행동)만 적습니다. 같은 뜻의 다른 말이나 문장에서 값을 뽑는 일은 에이전트가 알아서 합니다. 규칙은 제한 없이 만들 수 있습니다.</p></div>
+        <div class="acts"><button class="btn btn-brand" onclick="addRule()"><svg><use href="#i-plus"/></svg>규칙 추가</button></div>
+      </div>
+      <div class="center-scroll" style="padding-bottom:28px;">
+        <div class="survey"><span>📋</span><div><b>이 페이지는 조사 페이지입니다.</b> 병원이 "이 말을 하면 이 결과"를 설계해 두면, 늘펫이 그 규칙 데이터를 바탕으로 에이전트를 개발합니다. 예 — "수술 의뢰" → 서식 작성 · ① 수술의뢰서 / "SOAP" → 행동 · "SOAP 차트 작성 — 녹취 · 검사 결과를 S/O/A/P로 정리" / "마취 이력" → 행동 · "최근 3번 마취의 ET-Tube · 약물 · 특이사항 보여주기".</div></div>
+        <div class="kpis">
+          <div class="kpi"><div class="k">규칙</div><div class="v" id="kpiAll">0<small>개</small></div></div>
+          <div class="kpi"><div class="k">서식 작성</div><div class="v" id="kpiWrite">0<small>개</small></div></div>
+          <div class="kpi"><div class="k">행동</div><div class="v" id="kpiAct">0<small>개</small></div></div>
+        </div>
+        <div class="card" style="padding:6px 8px 4px;">
+          <table class="tb rule-tb"><thead><tr><th style="width:40px">#</th><th>키워드</th><th>결과</th><th>기록 없을 때</th></tr></thead><tbody id="ruleRows"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 규칙 편집 -->
+    <div class="view" id="v-edit">
+      <div class="center-head">
+        <div><div class="crumb"><a onclick="goView('rules')">명령 규칙</a><span>›</span><span id="crumbName">새 규칙</span></div><h2><span id="editTitle">새 규칙</span></h2></div>
+        <div class="acts"><button class="btn" onclick="goView('rules')"><svg><use href="#i-chev-left"/></svg>목록</button></div>
+      </div>
+      <div class="center-scroll">
+        <div class="card">
+          <div class="card-h"><span class="no">1</span><h3>키워드</h3><span class="sub">직원이 보낼 말 · 하나만</span></div>
+          <div class="frow"><div class="lb">키워드</div><div class="fv"><input class="inp" id="ruleName" maxlength="20" placeholder="예: 수술 의뢰 · 마취 이력 · 퇴원 안내 · SOAP" oninput="onKeyword(this.value)" /><div class="hint">"수술 보내주세요 · 의뢰합니다 · 리퍼"처럼 같은 뜻의 다른 말은 에이전트가 알아서 알아듣습니다. 하나만 적으세요.</div><div class="callout warn" id="kwWarn" style="display:none"></div></div></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><span class="no">2</span><h3>결과</h3><span class="sub">키워드가 맞으면 무엇을 만들지 — 서식 작성 · 행동</span></div>
+          <div class="frow"><div class="lb">결과 유형</div><div class="fv"><div class="seg" id="segType"><button onclick="setType('write')">서식 작성</button><button onclick="setType('act')">행동</button></div><div class="hint">서식 작성 = 정해진 서식 12종 중 하나를 차트 정보로 채움 · 행동 = 차트 정보를 가져오거나, 차트에 무언가를 작성 · 처리함 (예: SOAP 차트 작성, 최근 마취 기록 보여주기)</div></div></div>
+          <div id="typeWrite"><div class="frow"><div class="lb">서식<small>12종 중 1개</small></div><div class="fv"><div class="tpl-grid" id="tplGrid"></div></div></div></div>
+          <div id="typeAct" style="display:none"><div class="frow"><div class="lb">할 행동<small>글로 적기</small></div><div class="fv"><textarea class="inp" id="actText" placeholder="예: SOAP 차트 작성 — 녹취 · 대화 내용과 검사 결과를 S/O/A/P로 정리해 차트에 붙여 넣을 초안을 만들어 줘" oninput="cur.text=this.value;save()"></textarea><div class="callout"><span>💡</span><div><b>행동의 예 — "SOAP 차트 작성"</b> · 진료 녹취와 검사 결과를 S/O/A/P 네 칸으로 정리해 차트 입력용 초안을 만듭니다. 그 밖에 "최근 3번 마취 기록의 ET-Tube · 약물 보여주기", "입원 일지 정리", "퇴원 처방 요약"처럼 원하는 것을 글로 적으면 됩니다.</div></div></div></div></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><span class="no">3</span><h3>차트에 기록이 없을 때</h3></div>
+          <div class="radio-list">
+            <label class="radio" id="emptyMark" onclick="setEmpty('mark')"><input type="radio" name="empty" /><div><b>"기록 없음"으로 표기하고 진행</b><span>빈 칸은 "기록 없음"으로 두고 결과를 만듭니다. 꼭 필요한 칸은 되묻습니다.</span></div></label>
+            <label class="radio" id="emptyAsk" onclick="setEmpty('ask')"><input type="radio" name="empty" /><div><b>빈 칸마다 되묻기</b><span>빈 칸이 있으면 한 항목씩 물어본 뒤 결과를 만듭니다.</span></div></label>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><span class="no">4</span><h3>메모</h3><span class="sub">선택</span></div>
+          <input class="inp" id="ruleMemo" placeholder="예: 수술팀 그룹에서 주로 씁니다 / 보호자 연락처는 빼 주세요" oninput="cur.memo=this.value;save()" />
+        </div>
+      </div>
+      <div class="save-bar"><button class="btn btn-sm btn-danger" onclick="delRule()">이 규칙 삭제</button><span class="sp"></span><button class="btn" onclick="goView('rules')">목록으로</button><button class="btn btn-brand" onclick="saveRule()">저장</button></div>
+    </div>
+
+    <!-- 서식 목록 -->
+    <div class="view" id="v-templates">
+      <div class="center-head"><div><h2>서식 목록 <span class="st bd">12</span></h2><p>서식 작성 규칙에서 고를 수 있는 서식입니다. 서식의 칸과 읽는 차트 항목은 늘펫이 정해 둡니다. 목록에 없는 서식이 필요하면 병원 정보의 "추가로 전할 말"에 적어 주세요.</p></div></div>
+      <div class="center-scroll"><div class="card"><div class="tpl-list" id="tplList"></div></div></div>
+    </div>
+
+    <!-- 제출 -->
+    <div class="view" id="v-submit">
+      <div class="center-head"><div><h2>제출</h2><p id="subDesc">병원 정보를 적고 [보내기]를 누르면 늘펫에 전달됩니다.</p></div><div class="acts"><button class="btn" onclick="copyOut()">복사하기</button><button class="btn btn-brand" id="sendBtn" onclick="sendNow()">보내기</button></div></div>
+      <div class="center-scroll" style="padding-bottom:28px;display:flex;flex-direction:column;gap:10px">
+        <div class="card" style="margin-bottom:0">
+          <div class="card-h"><span class="no">1</span><h3>병원 정보</h3><span class="sub">응답을 누가 보냈는지 알기 위해</span></div>
+          <div class="frow"><div class="lb">병원명</div><div class="fv"><input class="inp" id="hName" placeholder="예: 고려동물메디컬센터" /></div></div>
+          <div class="frow"><div class="lb">담당자 · 직책</div><div class="fv"><input class="inp" id="hPerson" placeholder="예: 김수의 · 원장" /></div></div>
+          <div class="frow"><div class="lb">연락처<small>전화 또는 이메일</small></div><div class="fv"><input class="inp" id="hContact" placeholder="예: 010-0000-0000 / name@hospital.com" /></div></div>
+          <div class="frow"><div class="lb">사용 중인 차트<small>선택</small></div><div class="fv"><input class="inp" id="hChart" placeholder="예: 이프렌즈 · 인투벳 · 기타" /></div></div>
+          <div class="frow"><div class="lb">추가로 전할 말<small>선택</small></div><div class="fv"><textarea class="inp" id="hNote" style="min-height:72px" placeholder="예: 13번째 서식으로 '입원 일지'가 필요합니다 / 텔레그램 말고 카카오톡으로도 쓰고 싶습니다"></textarea></div></div>
+        </div>
+        <div class="card-h" style="margin:4px 0 0"><span class="no">2</span><h3>보낼 내용</h3><span class="sub">규칙 <span id="subRuleCnt">0</span>개 · 아래 그대로 전달됩니다</span></div>
+        <div id="subWarn" class="callout warn" style="display:none"></div>
+        <div id="subOk" class="mail" style="display:none"><span>✅</span><div><b style="font-family:inherit">제출이 완료됐습니다.</b> 늘펫(sparks_yoon@vetflux.com)으로 전달됐습니다. 고맙습니다.</div></div>
+        <div id="subMail" class="mail" style="display:none"><div>자동 전송이 되지 않는 환경입니다. [복사하기]를 누른 뒤 <b>sparks_yoon@vetflux.com</b> 으로 메일 본문에 붙여 넣어 보내 주세요. 제목: [늘펫 명령 규칙] 병원명</div></div>
+        <textarea class="inp out" id="outText" readonly></textarea>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast-stack" id="toastStack"></div>
+
+<script>
+// ===== 자동 전송 설정 (Vercel 등 정적 호스팅용) =====
+// 1) https://web3forms.com 에서 sparks_yoon@vetflux.com 으로 Access Key를 받아 아래에 붙여 넣으세요. 제출이 그 메일로 옵니다. (무료 · 월 250건)
+const WEB3FORMS_KEY = '';
+// 2) 대신 Formspree를 쓰려면 폼 URL(https://formspree.io/f/xxxx)을 넣으세요. 둘 다 비어 있으면 "복사 → 메일" 안내로 동작합니다.
+const FORM_ENDPOINT = '';
+const MAIL = 'sparks_yoon@vetflux.com';
+
+const $ = s => document.querySelector(s);
+const TEMPLATES = ['수술의뢰서', '마취기록지', '수술동의서', '보호자 안내문', '차트 SOAP 작성', '조직검사의뢰서', '내시경검사 의뢰서', '장조직 검사 의뢰서', '혈액투석모니터링 차트', '수혈 모니터링 차트', '줄기세포 치료 환자 모니터링', '중환자 응급처치표'];
+const TYPE = { write: '서식 작성', act: '행동' };
+const KEY = 'neulpet_cmd_survey_v3';
+let state = { hospital: {}, rules: [], note: '' };
+let cur = null, curIdx = -1;
+function toast(m) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = m; $('#toastStack').appendChild(el); setTimeout(() => el.remove(), 2600); }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} window.claude?.hot?.snapshot?.(() => state); }
+function summary(r) { if (r.type === 'write') return r.template >= 0 ? `${r.template + 1}. ${TEMPLATES[r.template]}` : '서식 미선택'; return r.text || '할 행동 미입력'; }
+
+// ---------- 화면 전환 ----------
+function goView(v) {
+  document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
+  document.querySelectorAll('.lnb-item').forEach(x => x.classList.toggle('active', x.dataset.v === (v === 'edit' ? 'rules' : v)));
+  if (v === 'rules') renderRules(); if (v === 'submit') renderSubmit();
+  const sc = document.querySelector('#v-' + v + ' .center-scroll'); if (sc) sc.scrollTop = 0;
+}
+
+// ---------- 규칙 목록 ----------
+function renderRules() {
+  const n = state.rules.length; $('#lnbRuleCnt').textContent = n; $('#listRuleCnt').textContent = n; $('#kpiAll').innerHTML = `${n}<small>개</small>`;
+  ['write', 'act'].forEach(t => { $('#kpi' + t[0].toUpperCase() + t.slice(1)).innerHTML = `${state.rules.filter(r => r.type === t).length}<small>개</small>`; });
+  $('#ruleRows').innerHTML = n ? state.rules.map((r, i) => `<tr onclick="openEdit(${i})"><td style="color:var(--neutral-400);font-weight:800">${i + 1}</td><td><div class="nm">${esc(r.keyword) || '<span style="color:var(--neutral-400)">키워드 없음</span>'}</div>${r.memo ? `<div class="kw">${esc(r.memo)}</div>` : ''}</td><td><span class="rt ${r.type}">${TYPE[r.type]}</span><div class="kw" style="margin-top:2px;max-width:360px;white-space:normal">${esc(summary(r))}</div></td><td style="font-size:12px;color:var(--neutral-600)">${r.empty === 'ask' ? '빈 칸마다 되묻기' : '"기록 없음" 표기'}</td></tr>`).join('') : `<tr><td colspan="4" class="empty">아직 규칙이 없어요 — 오른쪽 위 [규칙 추가]로 키워드 하나와 결과를 등록하세요</td></tr>`;
+}
+function addRule() { state.rules.push({ keyword: '', type: 'write', template: -1, text: '', empty: 'mark', memo: '' }); save(); openEdit(state.rules.length - 1); setTimeout(() => $('#ruleName').focus(), 50); }
+function openEdit(i) {
+  curIdx = i; cur = state.rules[i];
+  if (cur.type === 'read') cur.type = 'act';
+  $('#ruleName').value = cur.keyword; $('#actText').value = cur.type === 'act' ? cur.text : ''; $('#ruleMemo').value = cur.memo || '';
+  setTitle(); setType(cur.type, true); setEmpty(cur.empty, true); checkKeyword(); goView('edit');
+}
+function setTitle() { const v = cur.keyword || '새 규칙'; $('#editTitle').textContent = v; $('#crumbName').textContent = v; }
+function onKeyword(v) { cur.keyword = v; setTitle(); checkKeyword(); save(); }
+function checkKeyword() {
+  const v = (cur.keyword || '').replace(/\s/g, ''); const w = $('#kwWarn'); if (!v) { w.style.display = 'none'; return; }
+  const dup = state.rules.find((r, i) => i !== curIdx && (r.keyword || '').replace(/\s/g, '') === v);
+  if (dup) { w.style.display = 'flex'; w.textContent = `같은 키워드가 이미 있어요 (규칙 ${state.rules.indexOf(dup) + 1}). 키워드는 규칙마다 달라야 합니다.`; } else w.style.display = 'none';
+}
+function setType(t, silent) {
+  cur.type = t; [...$('#segType').children].forEach((b, i) => b.classList.toggle('active', ['write', 'act'][i] === t));
+  $('#typeWrite').style.display = t === 'write' ? '' : 'none'; $('#typeAct').style.display = t === 'act' ? '' : 'none';
+  if (t === 'act') cur.text = $('#actText').value;
+  renderTpl(); if (!silent) save();
+}
+function renderTpl() { $('#tplGrid').innerHTML = TEMPLATES.map((t, k) => `<button class="tpl${cur && cur.template === k ? ' on' : ''}" onclick="cur.template=${k};renderTpl();save()"><span class="n">${k + 1}</span>${t}</button>`).join(''); }
+function setEmpty(v, silent) { cur.empty = v; $('#emptyMark').classList.toggle('on', v === 'mark'); $('#emptyAsk').classList.toggle('on', v === 'ask'); $('#emptyMark input').checked = v === 'mark'; $('#emptyAsk input').checked = v === 'ask'; if (!silent) save(); }
+function saveRule() {
+  if (!cur.keyword.trim()) return toast('키워드를 입력해 주세요');
+  if ($('#kwWarn').style.display !== 'none') return toast('같은 키워드가 이미 있어요');
+  if (cur.type === 'write' && cur.template < 0) return toast('서식을 하나 골라 주세요');
+  if (cur.type !== 'write' && !cur.text.trim()) return toast('할 행동을 적어 주세요');
+  save(); toast(`'${cur.keyword}' 저장`); goView('rules');
+}
+function delRule() { state.rules.splice(curIdx, 1); save(); goView('rules'); toast('규칙을 삭제했습니다'); }
+
+// ---------- 병원 정보 ----------
+['hName', 'hPerson', 'hContact', 'hChart'].forEach(id => $('#' + id).addEventListener('input', e => { state.hospital[id] = e.target.value; save(); refreshPreview(); }));
+$('#hNote').addEventListener('input', e => { state.note = e.target.value; save(); refreshPreview(); });
+function refreshPreview() { if ($('#v-submit').classList.contains('on') && $('#subOk').style.display === 'none') { $('#outText').value = buildText(); warnMissing(); } }
+$('#tplList').innerHTML = TEMPLATES.map((t, k) => `<div><b>${k + 1}</b>${t}</div>`).join('');
+
+// ---------- 제출 ----------
+function buildText() {
+  const h = state.hospital; const L = [];
+  L.push('[늘펫 차트 명령 에이전트 · 명령 규칙 설계 응답]'); L.push(`병원명: ${h.hName || '-'}`); L.push(`담당자: ${h.hPerson || '-'}`); L.push(`연락처: ${h.hContact || '-'}`); L.push(`차트: ${h.hChart || '-'}`); L.push(`작성일: ${new Date().toISOString().slice(0, 10)}`); L.push('');
+  state.rules.forEach((r, i) => { L.push(`■ 규칙 ${i + 1}`); L.push(`  키워드: ${r.keyword || '-'}`); L.push(`  결과 유형: ${TYPE[r.type]}`); if (r.type === 'write') L.push(`  서식: ${r.template >= 0 ? `${r.template + 1}. ${TEMPLATES[r.template]}` : '-'}`); else L.push(`  할 행동: ${r.text || '-'}`); L.push(`  기록 없을 때: ${r.empty === 'ask' ? '빈 칸마다 되묻기' : '"기록 없음" 표기'}`); if (r.memo) L.push(`  메모: ${r.memo}`); L.push(''); });
+  if (state.note) { L.push('■ 추가로 전할 말'); L.push(`  ${state.note}`); L.push(''); }
+  L.push('--- 데이터 (늘펫 처리용 · 수정하지 마세요) ---');
+  L.push(JSON.stringify({ v: 3, hospital: h, rules: state.rules.map(r => ({ keyword: r.keyword, type: r.type, template: r.type === 'write' ? r.template + 1 : null, text: r.type === 'write' ? null : r.text, empty: r.empty, memo: r.memo })), note: state.note, at: new Date().toISOString() }));
+  return L.join('\n');
+}
+function warnMissing() {
+  const miss = []; if (!state.hospital.hName) miss.push('병원명'); if (!state.hospital.hContact) miss.push('연락처'); if (!state.rules.length) miss.push('규칙 1개 이상');
+  state.rules.forEach((r, i) => { if (!r.keyword) miss.push(`규칙 ${i + 1} 키워드`); if (r.type === 'write' && r.template < 0) miss.push(`규칙 ${i + 1} 서식`); if (r.type !== 'write' && !r.text) miss.push(`규칙 ${i + 1} 내용`); });
+  const w = $('#subWarn'); if (miss.length) { w.style.display = 'flex'; w.textContent = `아직 비어 있는 항목: ${miss.join(' · ')} — 그래도 보내실 수 있지만, 채워 주시면 개발에 도움이 됩니다.`; } else w.style.display = 'none';
+}
+function renderSubmit() {
+  $('#subRuleCnt').textContent = state.rules.length; warnMissing();
+  $('#outText').value = buildText(); $('#subOk').style.display = 'none'; $('#subMail').style.display = 'none'; $('#sendBtn').disabled = false; $('#sendBtn').textContent = '보내기'; $('#subDesc').textContent = '병원 정보를 적고 [보내기]를 누르면 늘펫에 전달됩니다.';
+}
+async function sendNow() {
+  const text = $('#outText').value; $('#sendBtn').disabled = true; $('#sendBtn').textContent = '보내는 중…';
+  const ok = await sendForm(text);
+  if (ok) { $('#subOk').style.display = 'flex'; $('#subMail').style.display = 'none'; $('#subDesc').textContent = '제출 완료 — 고맙습니다.'; $('#sendBtn').textContent = '보냈습니다'; try { localStorage.setItem(KEY + '_sent', new Date().toISOString()); } catch (e) {} }
+  else { $('#subMail').style.display = 'flex'; $('#sendBtn').disabled = false; $('#sendBtn').textContent = '다시 보내기'; }
+}
+async function sendForm(text) {
+  const h = state.hospital;
+  const fields = { hospital: h.hName || '', person: h.hPerson || '', contact: h.hContact || '', chart: h.hChart || '', rule_count: String(state.rules.length), summary: text, data: text.split('--- 데이터')[1] || '' };
+  try {
+    if (WEB3FORMS_KEY) { const r = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ access_key: WEB3FORMS_KEY, subject: `[늘펫 명령 규칙] ${fields.hospital || '병원명'}`, from_name: '늘펫 명령 규칙 조사', botcheck: '', ...fields }) }); const j = await r.json().catch(() => ({})); return r.ok && j.success !== false; }
+    if (FORM_ENDPOINT) { const r = await fetch(FORM_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ ...fields, _subject: `[늘펫 명령 규칙] ${fields.hospital || '병원명'}` }) }); return r.ok; }
+    return false;
+  } catch (e) { return false; }
+}
+function copyOut() { const t = $('#outText'); if (!t.value) t.value = buildText(); const v = t.value; if (navigator.clipboard?.writeText) navigator.clipboard.writeText(v).then(() => toast('복사했습니다')).catch(() => { t.select(); toast('텍스트를 선택했습니다 — Ctrl/⌘+C로 복사해 주세요'); }); else { t.select(); toast('텍스트를 선택했습니다 — Ctrl/⌘+C로 복사해 주세요'); } }
+
+// ---------- 시작 ----------
+function load(d) {
+  if (d && d.rules) state = d; else { try { const s = localStorage.getItem(KEY); if (s) state = JSON.parse(s); } catch (e) {} }
+  state.hospital = state.hospital || {}; state.rules = state.rules || []; state.note = state.note || '';
+  ['hName', 'hPerson', 'hContact', 'hChart'].forEach(id => { $('#' + id).value = state.hospital[id] || ''; }); $('#hNote').value = state.note;
+  goView('rules');
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(d => load(d && d.rules ? d : null)) : load(null);
+</script>
+</body>
+</html>
