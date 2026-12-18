@@ -104,7 +104,7 @@
   .mail { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; background: var(--success-100); border-radius: var(--r-md); font-size: 13px; } .mail b { font-family: ui-monospace, Menlo, monospace; }
   .toast-stack { position: fixed; top: 70px; right: 20px; z-index: 250; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
   .toast { background: var(--neutral-900); color: var(--white); padding: 10px 14px; border-radius: var(--r-md); font-size: 12.5px; font-weight: 600; box-shadow: var(--shadow-lg); }
-  @media (max-width: 760px) { .main { grid-template-columns: 1fr; } .lnb { display: none; } .frow { grid-template-columns: 1fr; gap: 4px; } .frow .lb { padding-top: 0; } .tpl-grid { grid-template-columns: 1fr 1fr; } .kpis { grid-template-columns: 1fr 1fr; } .tpl-list { grid-template-columns: 1fr; } .center-head { flex-wrap: wrap; } }
+  @media (max-width: 760px) { .main { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); } .main > .lnb { height: auto; flex-direction: row; gap: 4px; padding: 6px 10px; border-right: 0; border-bottom: 1px solid var(--neutral-200); overflow-x: auto; } .lnb-title, .lnb-group, .lnb-foot, .lnb-item .o { display: none; } .lnb-item { width: auto; flex: none; padding: 7px 12px; } .lnb-item .cnt { margin-left: 2px; } .brand .biz-sub { display: none; } .brand .biz-name { white-space: nowrap; } .toast-stack { top: auto; bottom: 76px; left: 16px; right: 16px; align-items: center; } .frow { grid-template-columns: 1fr; gap: 4px; } .frow .lb { padding-top: 0; } .tpl-grid { grid-template-columns: 1fr 1fr; } .kpis { grid-template-columns: 1fr 1fr; } .tpl-list { grid-template-columns: 1fr; } .center-head { flex-wrap: wrap; } }
 </style>
 <svg style="width:0;height:0;position:absolute" aria-hidden="true"><defs>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -229,7 +229,9 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catc
 function summary(r) { if (r.type === 'write') return r.template >= 0 ? `${r.template + 1}. ${TEMPLATES[r.template]}` : '서식 미선택'; return r.text || '할 행동 미입력'; }
 
 // ---------- 화면 전환 ----------
+function isBlank(r) { return !(r.keyword || '').trim() && r.template < 0 && !(r.text || '').trim() && !(r.memo || '').trim(); }
 function goView(v) {
+  if (v !== 'edit' && cur) { if (state.rules[curIdx] === cur && isBlank(cur)) { state.rules.splice(curIdx, 1); save(); } cur = null; curIdx = -1; }
   document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
   document.querySelectorAll('.lnb-item').forEach(x => x.classList.toggle('active', x.dataset.v === (v === 'edit' ? 'rules' : v)));
   if (v === 'rules') renderRules(); if (v === 'submit') renderSubmit();
@@ -271,7 +273,7 @@ function saveRule() {
   if (cur.type !== 'write' && !cur.text.trim()) return toast('할 행동을 적어 주세요');
   save(); toast(`'${cur.keyword}' 저장`); goView('rules');
 }
-function delRule() { state.rules.splice(curIdx, 1); save(); goView('rules'); toast('규칙을 삭제했습니다'); }
+function delRule() { if (!isBlank(cur) && !confirm(`'${cur.keyword || '이 규칙'}' 규칙을 삭제할까요?`)) return; state.rules.splice(curIdx, 1); cur = null; curIdx = -1; save(); goView('rules'); toast('규칙을 삭제했습니다'); }
 
 // ---------- 병원 정보 ----------
 ['hName', 'hPerson', 'hContact', 'hChart'].forEach(id => $('#' + id).addEventListener('input', e => { state.hospital[id] = e.target.value; save(); refreshPreview(); }));
