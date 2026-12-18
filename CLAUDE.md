@@ -8,7 +8,7 @@
 - GitHub `Vet-Flux/neulpet-cmd-survey` `main`에 푸시됨.
 - 호스팅 결정: **GitHub Pages**(무료·상업 용도 허용). Vercel은 Hobby가 비상업 전용이라 보류 — `vercel.json`은 남겨두되 쓰지 않음.
   Vercel 팀 `survey_web`에 Import 시도 흔적이 있을 수 있음(미완료). 발급한 Vercel 토큰은 삭제 대상.
-- **미완료**: `WEB3FORMS_KEY`가 비어 있음 → 제출 시 자동 메일 대신 "복사 → 메일" 안내로 동작 중.
+- `WEB3FORMS_KEY` 설정됨 → 제출 시 Web3Forms로 자동 메일 전송(실패하면 "복사 → 메일" 안내). 저장소 Public, GitHub Pages 배포 중.
 
 ## 남은 할 일
 1. 저장소 **Public** 전환(조직 무료 플랜은 비공개 저장소에 Pages 불가; 비밀 없음) → Settings → Pages → Deploy from a branch → `main` / `/ (root)`.
